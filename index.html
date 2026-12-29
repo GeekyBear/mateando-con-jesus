@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mateando con Jesús</title>
+<style>
+:root{--fondo:#e9ece4;--panel:#fbfcf9;--burbuja:#fff;--tinta:#1f2a22;--suave:#5d6b60;--linea:#d6dccf;--acento:#2f6b45;--sobre:#fff;--marca:#ffe39a}
+@media(prefers-color-scheme:dark){:root{--fondo:#121814;--panel:#1a221d;--burbuja:#222c26;--tinta:#e8eee9;--suave:#9dada2;--linea:#2f3b33;--acento:#7cc496;--sobre:#0f1a13;--marca:#6b5716}}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:grid;grid-template:"lado cab" auto "lado chat" 1fr "rep rep" auto/280px 1fr;background:var(--fondo);color:var(--tinta);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+aside{grid-area:lado;background:var(--panel);border-right:1px solid var(--linea);overflow:auto;padding:20px 16px}
+h1{font-size:21px;line-height:1.25;margin:0 0 4px}
+aside p{margin:0 0 18px;color:var(--suave);font-size:14px}
+aside h2{font-size:15px;margin:16px 0 6px}
+.meses{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.meses button{border:1px solid var(--linea);background:none;border-radius:8px;padding:7px 0;min-height:40px}
+.meses button:hover{border-color:var(--acento)}
+.meses button.activo{background:var(--acento);color:var(--sobre);border-color:var(--acento)}
+header{grid-area:cab;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--linea)}
+header input[type=search]{flex:1 1 200px;min-width:0}
+header input[type=search],header input[type=date],header select{height:42px;padding:0 12px;border:1px solid var(--linea);border-radius:8px;background:var(--fondo)}
+#cuenta{color:var(--suave);font-size:14px}
+main{grid-area:chat;overflow:auto;padding:16px 20px 40px}
+.col{max-width:680px;margin:0 auto}
+section{display:flow-root;padding-top:12px}
+.dia{position:sticky;top:0;z-index:1;text-align:center;margin:0 0 10px;pointer-events:none}
+.dia span{background:var(--panel);border:1px solid var(--linea);border-radius:99px;padding:4px 14px;font-size:14px}
+.msj{background:var(--burbuja);border-radius:4px 14px 14px 14px;padding:10px 14px;margin:6px 0;width:fit-content;max-width:100%;overflow-wrap:anywhere;content-visibility:auto;contain-intrinsic-size:auto 90px}
+.msj.sonando{box-shadow:0 0 0 2px var(--acento)}
+.texto{white-space:pre-wrap}
+.msj time{display:block;text-align:right;color:var(--suave);font-size:13px}
+.msj img{max-width:100%;max-height:460px;border-radius:8px;display:block;margin-bottom:6px}
+.msj a{color:var(--acento)}
+mark{background:var(--marca);color:inherit}
+.audio{display:flex;gap:12px;align-items:center;min-width:min(300px,70vw)}
+.play{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:var(--acento);color:var(--sobre);display:grid;place-items:center}
+.play:disabled{opacity:.4;cursor:default}
+.play svg{width:20px;height:20px;fill:currentColor}
+.audio small{display:block;color:var(--suave);font-size:14px}
+footer{grid-area:rep;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:16px;align-items:center;padding:10px 20px;background:var(--panel);border-top:1px solid var(--linea)}
+footer[hidden]{display:none}
+#ahora{border:0;background:none;text-align:left;padding:0;overflow:hidden}
+#ahora b,#ahora small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ahora small{color:var(--suave)}
+footer audio{width:100%;height:42px}
+footer select{height:42px;border:1px solid var(--linea);border-radius:8px;background:var(--fondo);padding:0 8px}
+.vacio{text-align:center;color:var(--suave);margin-top:60px}
+@media(max-width:760px){
+ body{grid-template:"lado" auto "cab" auto "chat" 1fr "rep" auto/minmax(0,1fr)}
+ aside{border:0;padding:12px 16px 0;overflow:visible}aside p{margin:0}#indice{display:none}
+ header{padding:10px 16px}main{padding:8px 12px 30px}
+ footer{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px;gap:8px}footer audio{grid-row:2;grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<aside><h1>Mateando con Jesús</h1><p id="resumen"></p><nav id="indice" aria-label="Meses"></nav></aside>
+<header>
+ <input type="search" id="buscar" placeholder="Buscar en los textos" aria-label="Buscar en los textos">
+ <input type="date" id="fecha" aria-label="Ir a una fecha">
+ <select id="filtro" aria-label="Qué mostrar"><option value="todo">Todo</option><option value="audio">Solo días con audio</option><option value="pend">Sin escuchar</option></select>
+ <span id="cuenta" role="status"></span>
+</header>
+<main id="chat" tabindex="-1"><div class="col" id="col"></div></main>
+<footer id="rep" hidden>
+ <button id="ahora" title="Ir al mensaje"><b></b><small></small></button>
+ <audio id="au" controls preload="metadata"></audio>
+ <select id="vel" aria-label="Velocidad"><option value="1">1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+</footer>
+<script src="datos/datos.js"></script>
+<script>
+const $=i=>document.getElementById(i), M=window.MENSAJES||[], porId=new Map(M.map(m=>[m.id,m]));
+const MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',PAUSA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+// Lo escuchado queda en este navegador
+let E={pos:{},oidos:{},ultimo:null,vel:"1"};
+try{E={...E,...JSON.parse(localStorage.getItem("mateando")||"{}")}}catch{}
+const guardar=()=>{try{localStorage.setItem("mateando",JSON.stringify(E))}catch{}};
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dur=s=>{s=Math.round(s);const h=s/3600|0,m=(s%3600)/60|0,x=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x};
+const largo=(d,o={weekday:"long",day:"numeric",month:"long",year:"numeric"})=>new Date(d+"T12:00").toLocaleDateString("es-AR",o);
+const esAudio=m=>m.media&&m.media.tipo==="audio";
+const audios=M.filter(esAudio);
+// Cada audio toma como tema el texto que lo precede ese mismo día
+let previo=null;
+for(const m of M){if(previo&&previo.dia!==m.dia)previo=null;if(esAudio(m)){m.tema=m.texto||(previo?previo.texto:"");previo=null}else if(m.texto)previo=m}
+const resumenTema=m=>{const t=(m.tema||"").trim().split("\n")[0];return t||m.media.titulo||"Devocional"};
+function conMarcas(t,q){
+  let h="",i=0;
+  const partes=[];
+  if(q){const letras=[...t],plano=letras.map(norm);let s="",mapa=[];plano.forEach((c,k)=>{for(const _ of c)mapa.push(k);s+=c});
+    let p=0;while((p=s.indexOf(q,p))>=0){partes.push([mapa[p],mapa[p+q.length-1]+1]);p+=q.length}
+    for(const[a,b]of partes){if(a<i)continue;h+=esc(letras.slice(i,a).join(""))+"<mark>"+esc(letras.slice(a,b).join(""))+"</mark>";i=b}
+    return h+esc(letras.slice(i).join(""))}
+  return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+}
+function msj(m,q){
+  let h="";
+  if(esAudio(m)){const oido=E.oidos[m.id];
+    h+=`<div class="audio"><button class="play" data-id="${m.id}" ${m.media.listo?"":"disabled"} aria-label="Reproducir ${esc(resumenTema(m))}">${PLAY}</button><div><b>${esc(m.media.titulo||"Audio")}</b><small>${dur(m.media.segundos)}${m.media.listo?"":" · todavía sin bajar"}${oido?" · escuchado":""}</small></div></div>`}
+  else if(m.media&&m.media.listo)h+=`<img loading="lazy" src="${encodeURI(m.media.archivo)}" alt="Foto del canal">`;
+  if(m.omitido)h+=`<small>Archivo sin bajar: ${esc(m.omitido)}</small>`;
+  if(m.texto)h+=`<div class="texto">${conMarcas(m.texto,q)}</div>`;
+  return `<div class="msj" id="m${m.id}">${h}<time>${m.hora}</time></div>`;
+}
+function pintar(){
+  const q=norm($("buscar").value.trim()),f=$("filtro").value;
+  const dias=new Map();for(const m of M){if(!dias.has(m.dia))dias.set(m.dia,[]);dias.get(m.dia).push(m)}
+  let h="",n=0;
+  for(const[d,l]of dias){
+    if(f==="audio"&&!l.some(esAudio))continue;
+    if(f==="pend"&&!l.some(m=>esAudio(m)&&!E.oidos[m.id]))continue;
+    if(q&&!l.some(m=>norm(m.texto+" "+(m.media?.titulo||"")).includes(q)))continue;
+    n++;h+=`<section data-dia="${d}"><div class="dia"><span>${largo(d)}</span></div>${l.map(m=>msj(m,q)).join("")}</section>`;
+  }
+  $("col").innerHTML=h||`<p class="vacio">${M.length?"No hay mensajes con ese filtro.":"Todavía no hay mensajes bajados."}</p>`;
+  $("cuenta").textContent=q||f!=="todo"?n+(n===1?" día":" días"):"";
+  marcar();mesVisible();
+}
+function irA(el){el&&el.scrollIntoView({block:"start"})}
+function irAFecha(d){const s=[...document.querySelectorAll("section")];irA(s.find(x=>x.dataset.dia>=d)||s.at(-1))}
+function indice(){
+  const a={};for(const m of M)(a[m.dia.slice(0,4)]??=new Set).add(m.dia.slice(0,7));
+  $("indice").innerHTML=Object.keys(a).sort().reverse().map(y=>`<h2>${y}</h2><div class="meses">${[...a[y]].sort().map(k=>`<button data-mes="${k}">${MESES[k.slice(5)-1]}</button>`).join("")}</div>`).join("");
+  $("resumen").textContent=audios.length?`${audios.length} audios, ${Math.round(audios.reduce((s,m)=>s+m.media.segundos,0)/3600)} horas, desde ${largo(M[0].dia,{month:"long",year:"numeric"})}`:"";
+}
+function mesVisible(){
+  const y=$("chat").getBoundingClientRect().top+60;let v;
+  for(const s of document.querySelectorAll("section")){if(s.getBoundingClientRect().top>y&&v)break;v=s}
+  document.querySelectorAll("[data-mes]").forEach(b=>b.classList.toggle("activo",!!v&&v.dataset.dia.startsWith(b.dataset.mes)));
+}
+const au=$("au");let actual=null;
+function cargar(m,sonar){
+  actual=m;E.ultimo=m.id;guardar();$("rep").hidden=false;
+  $("ahora").firstChild.textContent=resumenTema(m);$("ahora").lastChild.textContent=largo(m.dia);
+  au.src=encodeURI(m.media.archivo);au.playbackRate=au.defaultPlaybackRate=+E.vel;
+  const p=E.pos[m.id]||0;au.addEventListener("loadedmetadata",()=>{if(p>5&&p<au.duration-5)au.currentTime=p},{once:true});
+  if(sonar)au.play();marcar();
+}
+function marcar(){
+  document.querySelectorAll(".msj.sonando").forEach(e=>e.classList.remove("sonando"));
+  document.querySelectorAll(".play").forEach(b=>{b.innerHTML=actual&&+b.dataset.id===actual.id&&!au.paused?PAUSA:PLAY});
+  if(actual)$("m"+actual.id)?.classList.add("sonando");
+}
+$("col").onclick=e=>{const b=e.target.closest(".play");if(!b)return;const m=porId.get(+b.dataset.id);if(actual===m)au.paused?au.play():au.pause();else cargar(m,true)};
+au.onplay=au.onpause=marcar;
+let t0=0;au.ontimeupdate=()=>{if(actual&&au.currentTime&&Date.now()-t0>4000){t0=Date.now();E.pos[actual.id]=au.currentTime;guardar()}};
+au.onended=()=>{E.oidos[actual.id]=1;delete E.pos[actual.id];guardar();
+  const sm=$("m"+actual.id)?.querySelector("small");if(sm&&!sm.textContent.includes("escuchado"))sm.textContent+=" · escuchado";
+  const s=audios.slice(audios.indexOf(actual)+1).find(m=>m.media.listo);if(s)cargar(s,true);else marcar()};
+$("vel").value=E.vel;$("vel").onchange=e=>{E.vel=e.target.value;au.playbackRate=au.defaultPlaybackRate=+E.vel;guardar()};
+$("ahora").onclick=()=>{if(!actual)return;if(!$("m"+actual.id)){$("buscar").value="";$("filtro").value="todo";pintar()}irA($("m"+actual.id).closest("section"))};
+let tb;$("buscar").oninput=()=>{clearTimeout(tb);tb=setTimeout(()=>{pintar();$("chat").scrollTop=0},200)};
+$("filtro").onchange=()=>{pintar();$("chat").scrollTop=0};
+$("fecha").onchange=e=>e.target.value&&irAFecha(e.target.value);
+$("indice").onclick=e=>{const b=e.target.closest("[data-mes]");if(b)irAFecha(b.dataset.mes+"-01")};
+let ts;$("chat").onscroll=()=>{clearTimeout(ts);ts=setTimeout(mesVisible,80)};
+if(M.length){$("fecha").min=M[0].dia;$("fecha").max=M.at(-1).dia}
+indice();pintar();
+const u=porId.get(E.ultimo);
+if(u&&u.media?.listo){cargar(u,false);irA($("m"+u.id).closest("section"))}else $("chat").scrollTop=$("chat").scrollHeight;
+</script>
+</body>
+</html>
